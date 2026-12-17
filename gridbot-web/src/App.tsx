@@ -129,6 +129,15 @@ export const App: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (!user) return;
+    document.title = "Gridbot: learn reinforcement learning by playing";
+    const path = window.location.pathname;
+    if (path === "/login" || path === "/signup") {
+      window.history.replaceState(null, "", "/");
+    }
+  }, [user]);
+
   const handleLogout = async () => {
     try {
       await api.logout();
@@ -139,20 +148,17 @@ export const App: React.FC = () => {
     setProgress(createEmptyProgress());
     setLabStates({});
     setDataLoaded(false);
+    window.history.replaceState(null, "", "/login");
   };
 
   if (!authChecked) {
+    const savedTheme =
+      typeof window !== "undefined" && window.localStorage.getItem("gridbot_auth_theme") === "light"
+        ? "light"
+        : "dark";
     return (
-      <div className="gb-auth-page">
-        <header className="gb-header">
-          <div className="gb-brand">
-            <div className="gb-brand-title">Gridbot</div>
-            <div className="gb-brand-sub">Learn reinforcement learning by playing</div>
-          </div>
-        </header>
-        <div className="gb-auth-center" style={{ color: "var(--muted)", fontWeight: 600 }}>
-          Loading Gridbot…
-        </div>
+      <div className="gb-auth-page" data-theme={savedTheme} aria-busy="true">
+        <div className="gb-auth-loading">Loading Gridbot…</div>
       </div>
     );
   }
@@ -170,14 +176,24 @@ export const App: React.FC = () => {
 
   if (!dataLoaded) {
     return (
-      <div className="gb-auth-page">
+      <div className="app-shell">
         <header className="gb-header">
           <div className="gb-brand">
             <div className="gb-brand-title">Gridbot</div>
             <div className="gb-brand-sub">Loading your saved workspace…</div>
           </div>
         </header>
-        <div className="gb-auth-center" style={{ color: "var(--muted)", fontWeight: 600 }}>
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 24,
+            color: "var(--muted)",
+            fontWeight: 600,
+          }}
+        >
           Restoring your progress and experiments…
         </div>
       </div>
@@ -224,7 +240,7 @@ export const App: React.FC = () => {
             {confirmReset ? "Sure? Click again" : "Reset progress"}
           </button>
 
-          <div className="gb-user-pill" title={`Signed in as ${user.email}`}>
+          <div className="gb-user-pill" title={`Logged in as ${user.email}`}>
             <span className={`gb-sync-dot ${syncStatus}`} />
             <span>{user.displayName}</span>
             <span style={{ color: "var(--muted)", fontWeight: 500, fontSize: 12 }}>
