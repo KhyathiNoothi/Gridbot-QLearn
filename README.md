@@ -49,4 +49,3 @@ Most Reinforcement Learning tutorials start backwards—throwing Bellman equatio
 - **Custom Grid Editor** — Paint walls, starts, goals, traps, and coins on resizable grids and train the AI immediately.
 - **One-Click Answer Export** — Export completed work, predictions, and takeaways to `my_answers.md` anytime.
 
-|
