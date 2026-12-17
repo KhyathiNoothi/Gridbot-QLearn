@@ -1,6 +1,6 @@
 # Gridbot
 
-**Learn Reinforcement Learning by Playing — Not by Memorizing Equations**
+**Learn ReinforcementLearning by Playing — Not by Memorizing Equations**
 
 An interactive RL game and experiment lab where **you control the robot first**, discover why core concepts exist by breaking the rules on the board, and then hand the controls to a real AI agent to watch it learn, fail, and adapt in real time.
 
