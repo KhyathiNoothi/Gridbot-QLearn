@@ -49,13 +49,4 @@ Most Reinforcement Learning tutorials start backwards—throwing Bellman equatio
 - **Custom Grid Editor** — Paint walls, starts, goals, traps, and coins on resizable grids and train the AI immediately.
 - **One-Click Answer Export** — Export completed work, predictions, and takeaways to `my_answers.md` anytime.
 
----
-
-## Choose Your Version
-
-| Feature | Web App (`gridbot-web/`) | Desktop App (`gridbot/`) |
-| :--- | :--- | :--- |
-| **Best for** | Classrooms, online hosting, multi-device play | Offline solo study, Python/Gymnasium tinkering |
-| **Interface** | Browser (React + Canvas) | Native window (Pygame) |
-| **Accounts & Saving** | User sign-in with SQLite (local) or PostgreSQL (cloud) | Local JSON (`gridbot_progress.json`) |
-| **Snapshots & Export** | Saved cloud snapshots + `my_answers.md` download | Session run pinning + `my_answers.md` export |
+|
