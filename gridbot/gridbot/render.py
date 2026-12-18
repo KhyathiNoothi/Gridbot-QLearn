@@ -1,12 +1,9 @@
 """Drawing the board, the robot, Q-values, the agent–environment loop and charts."""
 from __future__ import annotations
-
 import math
 from collections import deque
-
 import numpy as np
 import pygame
-
 from .env import DELTAS, TERMINAL_CELLS
 from .session import fmt
 from .ui import (BAD, CARD, DOOR, EDGE, FOG, GOLD, GOOD, INK, LID, LINE, MUTED, PANEL, TILE,
