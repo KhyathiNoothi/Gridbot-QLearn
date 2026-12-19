@@ -1,4 +1,18 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+
+function useThemeTick(): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return undefined;
+    const observer = new MutationObserver(() => setTick((t) => t + 1));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-app-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return tick;
+}
 import type { GridWorldEnv, StateTuple } from "../../shared/env.ts";
 import {
   drawBoard,
@@ -27,6 +41,7 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const geomRef = useRef<BoardGeometry | null>(null);
+  const themeTick = useThemeTick();
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -54,7 +69,7 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
     const ro = new ResizeObserver(paint);
     ro.observe(wrap);
     return () => ro.disconnect();
-  }, [env, state, options, renderKey]);
+  }, [env, state, options, renderKey, themeTick]);
 
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!onCellClick || !geomRef.current || !canvasRef.current) return;
@@ -95,6 +110,7 @@ interface LoopCanvasProps {
 export const LoopCanvas: React.FC<LoopCanvasProps> = ({ last, pulse, stateText, renderKey }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const themeTick = useThemeTick();
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -122,7 +138,7 @@ export const LoopCanvas: React.FC<LoopCanvasProps> = ({ last, pulse, stateText, 
     const ro = new ResizeObserver(paint);
     ro.observe(wrap);
     return () => ro.disconnect();
-  }, [last, pulse, stateText, renderKey]);
+  }, [last, pulse, stateText, renderKey, themeTick]);
 
   return (
     <div ref={wrapRef} style={{ width: "100%", height: "98px" }}>
@@ -148,6 +164,7 @@ export const ChartCanvas: React.FC<ChartCanvasProps> = ({
 }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const themeTick = useThemeTick();
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -175,7 +192,7 @@ export const ChartCanvas: React.FC<ChartCanvasProps> = ({
     const ro = new ResizeObserver(paint);
     ro.observe(wrap);
     return () => ro.disconnect();
-  }, [title, series, minX, note, renderKey]);
+  }, [title, series, minX, note, renderKey, themeTick]);
 
   return (
     <div ref={wrapRef} style={{ width: "100%", height: "100%" }}>

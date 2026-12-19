@@ -4,8 +4,9 @@ import { BUILD_HELP, EXPERIMENTS, type ExperimentDef, type LabConfig } from "../
 import { LAB_MAPS, MAP_TITLES } from "../../shared/maps.ts";
 import { LabSession, fmt, type ProgressData, type SerializedLabState } from "../../shared/session.ts";
 import { api, type SnapshotSummary } from "../api.ts";
-import { COLORS, mix, movingAverage } from "../canvas/renderBoard.ts";
+import { getColors, mix, movingAverage } from "../canvas/renderBoard.ts";
 import { BoardCanvas, ChartCanvas } from "./CanvasWidgets.tsx";
+import { MetalButton } from "./LiquidGlassButton.tsx";
 
 const SLIDERS_LEFT: [keyof LabConfig, string, number, number, number][] = [
   ["alpha", "α learning rate", 0.05, 1.0, 0.05],
@@ -26,6 +27,7 @@ interface LabSceneViewProps {
   onPersistLabState: (experimentKey: string, state: SerializedLabState) => void;
   onSay: (msg: string, secs?: number) => void;
   resetToken: number;
+  appTheme?: "light" | "dark";
 }
 
 export const LabSceneView: React.FC<LabSceneViewProps> = ({
@@ -35,6 +37,7 @@ export const LabSceneView: React.FC<LabSceneViewProps> = ({
   onPersistLabState,
   onSay,
   resetToken,
+  appTheme = "light",
 }) => {
   const initialExp = useMemo(() => {
     return (
@@ -270,11 +273,14 @@ export const LabSceneView: React.FC<LabSceneViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickCount]);
 
+  const pal = getColors();
+
   const seriesReturn = useMemo(() => {
-    const faint = mix(COLORS.LINE, COLORS.INK, 0.15);
+    const c = getColors();
+    const faint = mix(c.LINE, c.INK, 0.15);
     return [
       { data: lab.returns, color: faint, width: 1 },
-      { data: movingAverage(lab.returns), color: COLORS.INK, width: 3, label: "this run" },
+      { data: movingAverage(lab.returns), color: c.INK, width: 3, label: "this run" },
       ...lab.pins.map((p) => ({
         data: movingAverage(p.returns),
         color: p.color,
@@ -283,15 +289,16 @@ export const LabSceneView: React.FC<LabSceneViewProps> = ({
       })),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tickCount]);
+  }, [tickCount, appTheme]);
 
   const secondKey = exp && exp.chart === "dq" ? "dq" : "frontier";
   const secondTitle =
     secondKey === "dq" ? "Biggest Q change per episode" : "Squares that know the way";
   const seriesSecond = useMemo(() => {
+    const c = getColors();
     const data = secondKey === "dq" ? lab.maxDq : lab.frontier;
     return [
-      { data, color: COLORS.LID, width: 2, label: "this run" },
+      { data, color: c.LID, width: 2, label: "this run" },
       ...lab.pins.map((p) => ({
         data: p.second[secondKey],
         color: p.color,
@@ -299,7 +306,7 @@ export const LabSceneView: React.FC<LabSceneViewProps> = ({
       })),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tickCount, secondKey]);
+  }, [tickCount, secondKey, appTheme]);
 
   const leftSliders = lab.env.hasCoin
     ? [...SLIDERS_LEFT, ["coin_reward", "Coin reward", 0.0, 5.0, 0.5] as const]
@@ -365,17 +372,17 @@ export const LabSceneView: React.FC<LabSceneViewProps> = ({
                   <div className="gb-legend-overlay">
                     <div style={{ fontWeight: 700 }}>Legend</div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <span className="gb-legend-swatch" style={{ background: COLORS.GOOD }} />
+                      <span className="gb-legend-swatch" style={{ background: pal.GOOD }} />
                       <span>good</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <span className="gb-legend-swatch" style={{ background: COLORS.BAD }} />
+                      <span className="gb-legend-swatch" style={{ background: pal.BAD }} />
                       <span>bad</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <span
                         className="gb-legend-swatch"
-                        style={{ background: mix(COLORS.TILE, COLORS.LINE, 0.6) }}
+                        style={{ background: mix(pal.TILE, pal.LINE, 0.6) }}
                       />
                       <span>untried</span>
                     </div>
@@ -908,10 +915,10 @@ export const LabSceneView: React.FC<LabSceneViewProps> = ({
                   fontSize: 14,
                 }}
               />
-              <button type="submit" className="gb-btn primary" disabled={snapBusy || !snapshotName.trim()}>
+              <MetalButton variant="primary" type="submit" disabled={snapBusy || !snapshotName.trim()}>
                 <Bookmark size={15} />
                 <span>Save snapshot</span>
-              </button>
+              </MetalButton>
             </form>
 
             {snapshots.length === 0 ? (
