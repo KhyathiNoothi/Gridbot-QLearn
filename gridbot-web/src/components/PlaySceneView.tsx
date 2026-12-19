@@ -838,7 +838,7 @@ export const PlaySceneView: React.FC<PlaySceneViewProps> = ({
                               width: 44,
                               borderRadius: 10,
                               background: "var(--ink)",
-                              color: "#ffffff",
+                              color: "var(--bg)",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
