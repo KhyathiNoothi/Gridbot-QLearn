@@ -3,11 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { createEmptyProgress, type ProgressData, type SerializedLabState } from "../shared/session.ts";
+import { createAdminRouter } from "./admin.ts";
 import {
   clearSessionCookie,
   createUserSession,
   hashPassword,
   requireAuth,
+  resolveUserRole,
   verifyPassword,
   type AuthedRequest,
 } from "./auth.ts";
@@ -19,6 +21,7 @@ interface UserRow {
   email: string;
   display_name: string;
   password_hash: string;
+  role: string;
   created_at: string;
 }
 
@@ -157,11 +160,12 @@ export function createApp(db: DbAdapter) {
       const userId = crypto.randomUUID();
       const now = new Date().toISOString();
       const passwordHash = await hashPassword(password);
+      const effectiveRole = resolveUserRole(rawEmail, "user");
 
       await db.run(
-        `INSERT INTO users (id, username, email, display_name, password_hash, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [userId, usernameNorm, rawEmail, rawUsername, passwordHash, now, now]
+        `INSERT INTO users (id, username, email, display_name, password_hash, role, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [userId, usernameNorm, rawEmail, rawUsername, passwordHash, effectiveRole, now, now]
       );
 
       await db.run(
@@ -177,6 +181,7 @@ export function createApp(db: DbAdapter) {
           username: usernameNorm,
           email: rawEmail,
           displayName: rawUsername,
+          role: effectiveRole,
           createdAt: now,
         },
       });
@@ -189,13 +194,14 @@ export function createApp(db: DbAdapter) {
     try {
       const identifier = String(req.body?.identifier ?? "").trim().toLowerCase();
       const password = String(req.body?.password ?? "");
+      const portal = req.body?.portal === "admin" ? "admin" : "user";
       if (!identifier || !password) {
         res.status(400).json({ error: "Username/email and password are required." });
         return;
       }
 
       const user = await db.get<UserRow>(
-        "SELECT id, username, email, display_name, password_hash, created_at FROM users WHERE username = ? OR email = ?",
+        "SELECT id, username, email, display_name, password_hash, role, created_at FROM users WHERE username = ? OR email = ?",
         [identifier, identifier]
       );
       if (!user) {
@@ -206,6 +212,14 @@ export function createApp(db: DbAdapter) {
       const valid = await verifyPassword(password, user.password_hash);
       if (!valid) {
         res.status(401).json({ error: "Invalid username/email or password." });
+        return;
+      }
+
+      const effectiveRole = resolveUserRole(user.email, user.role);
+      if (portal === "admin" && effectiveRole !== "admin") {
+        res.status(403).json({
+          error: "Access denied. Only authorized admin team emails can log in here.",
+        });
         return;
       }
 
@@ -223,6 +237,7 @@ export function createApp(db: DbAdapter) {
           username: user.username,
           email: user.email,
           displayName: user.display_name,
+          role: effectiveRole,
           createdAt: user.created_at,
         },
       });
@@ -511,6 +526,9 @@ export function createApp(db: DbAdapter) {
       next(err);
     }
   });
+
+  // ------------------------------------------------------------------ Admin analytics
+  app.use("/api/admin", authMiddleware, createAdminRouter(db));
 
   // Unknown API routes return JSON 404
   app.use("/api", (_req, res) => {

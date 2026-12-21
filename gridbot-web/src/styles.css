@@ -1294,7 +1294,7 @@ input[type="range"].gb-range {
 }
 
 .gb-auth-footer {
-  margin-top: 28px;
+  margin-top: 34px;
   text-align: center;
   font-size: 12.5px;
   font-weight: 500;
@@ -1314,6 +1314,39 @@ input[type="range"].gb-range {
 
 .gb-auth-footer-link:hover {
   text-decoration: underline;
+}
+
+.gb-auth-footer-secondary {
+  margin-top: 14px;
+}
+
+.gb-auth-admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--auth-muted);
+}
+
+.gb-auth-admin-link:hover {
+  color: var(--auth-link);
+}
+
+.gb-auth-admin-note {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: -18px auto 26px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--auth-muted);
+  border: 1px solid var(--auth-toggle-border);
+  background: var(--auth-toggle-bg);
 }
 
 @media (max-width: 920px) {

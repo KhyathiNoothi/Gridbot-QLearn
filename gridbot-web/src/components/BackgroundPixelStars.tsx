@@ -37,6 +37,7 @@ const METEOR_ROCK_MASK = [
   [0, 1, 1, 0],
 ] as const;
 const targetFps = 16;
+const maxShootingStars = 3;
 
 type BackgroundStar = {
   x: number;
@@ -374,27 +375,71 @@ export const BackgroundPixelStars = memo<BackgroundPixelStarsProps>(
       let shootingStarTimeout: number | undefined;
       let regenerationInterval: number | undefined;
 
+      const scheduleNextShootingStar = (): void => {
+        if (disposed || document.hidden) return;
+        if (shootingStarTimeout !== undefined) {
+          window.clearTimeout(shootingStarTimeout);
+        }
+        const randomDelay = Math.random() * 1200 + 600;
+        shootingStarTimeout = window.setTimeout(createShootingStar, randomDelay);
+      };
+
+      const createShootingStar = (): void => {
+        if (disposed || document.hidden) return;
+        if (shootingStarsRef.current.length < maxShootingStars) {
+          const newStar = createNewShootingStar();
+          shootingStarsRef.current = [...shootingStarsRef.current, newStar];
+        }
+        scheduleNextShootingStar();
+      };
+
+      const stopTimers = (): void => {
+        if (animationFrameRef.current !== null) {
+          cancelAnimationFrame(animationFrameRef.current);
+          animationFrameRef.current = null;
+        }
+        if (shootingStarTimeout !== undefined) {
+          window.clearTimeout(shootingStarTimeout);
+          shootingStarTimeout = undefined;
+        }
+        if (regenerationInterval !== undefined) {
+          window.clearInterval(regenerationInterval);
+          regenerationInterval = undefined;
+        }
+      };
+
+      const startTimers = (): void => {
+        if (disposed || document.hidden || prefersReducedMotion) return;
+        lastRenderTimeRef.current = 0;
+        if (animationFrameRef.current === null) {
+          animationFrameRef.current = requestAnimationFrame(animateCanvas);
+        }
+        if (regenerationInterval === undefined) {
+          regenerationInterval = window.setInterval(
+            regenerateBackgroundStars,
+            starRegenerationInterval
+          );
+        }
+        scheduleNextShootingStar();
+      };
+
+      const handleVisibilityChange = (): void => {
+        if (document.hidden) {
+          stopTimers();
+        } else {
+          // Drop any comets that piled up before hiding so returning feels calm
+          shootingStarsRef.current = shootingStarsRef.current.slice(-1);
+          startTimers();
+        }
+      };
+
       if (prefersReducedMotion) {
         drawStaticStars();
       } else {
-        animationFrameRef.current = requestAnimationFrame(animateCanvas);
-
-        const createShootingStar = (): void => {
-          if (disposed) return;
-          const newStar = createNewShootingStar();
-          shootingStarsRef.current = [...shootingStarsRef.current, newStar];
-
-          const randomDelay = Math.random() * 1200 + 600;
-          shootingStarTimeout = window.setTimeout(createShootingStar, randomDelay);
-        };
-
-        // Kick off with two staggered meteorites and spawn more frequently
+        // Kick off calmly with at most two staggered meteorites
         shootingStarsRef.current = [createNewShootingStar()];
-        createShootingStar();
-        regenerationInterval = window.setInterval(
-          regenerateBackgroundStars,
-          starRegenerationInterval
-        );
+        startTimers();
+        document.addEventListener("visibilitychange", handleVisibilityChange);
       }
 
       const handleResize = (): void => {
@@ -412,16 +457,9 @@ export const BackgroundPixelStars = memo<BackgroundPixelStarsProps>(
 
       return () => {
         disposed = true;
-        if (animationFrameRef.current) {
-          cancelAnimationFrame(animationFrameRef.current);
-        }
-        if (shootingStarTimeout !== undefined) {
-          window.clearTimeout(shootingStarTimeout);
-        }
-        if (regenerationInterval !== undefined) {
-          window.clearInterval(regenerationInterval);
-        }
+        stopTimers();
         shootingStarsRef.current = [];
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
         window.removeEventListener("resize", handleResize);
       };
     }, [

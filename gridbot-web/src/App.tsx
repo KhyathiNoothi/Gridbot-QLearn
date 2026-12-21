@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Moon, Sun } from "lucide-react";
+import { Download, Moon, Shield, Sun } from "lucide-react";
 import { CHAPTER_TITLES } from "../shared/content.ts";
 import {
   countProgress,
@@ -9,6 +9,7 @@ import {
   type SerializedLabState,
 } from "../shared/session.ts";
 import { api, type UserInfo } from "./api.ts";
+import { AdminPage } from "./components/AdminPage.tsx";
 import { AuthScreen } from "./components/AuthScreen.tsx";
 import BackgroundPixelStars from "./components/BackgroundPixelStars.tsx";
 import { LabSceneView } from "./components/LabSceneView.tsx";
@@ -36,6 +37,24 @@ export const App: React.FC = () => {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetToken, setResetToken] = useState(0);
   const [appTheme, setAppTheme] = useState<AppTheme>(getInitialAppTheme);
+  const [routePath, setRoutePath] = useState<string>(() =>
+    typeof window !== "undefined" ? window.location.pathname : "/"
+  );
+
+  const navigateTo = useCallback((path: string) => {
+    if (typeof window !== "undefined" && window.location.pathname !== path) {
+      window.history.pushState(null, "", path);
+    }
+    setRoutePath(path);
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setRoutePath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const isAdminRoute = routePath === "/admin" || (routePath.startsWith("/admin/") && routePath !== "/admin/login");
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -160,12 +179,20 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!user) return;
-    document.title = "Gridbot: learn reinforcement learning by playing";
     const path = window.location.pathname;
+    if (path === "/admin/login") {
+      const next = user.role === "admin" ? "/admin" : "/";
+      window.history.replaceState(null, "", next);
+      setRoutePath(next);
+      return;
+    }
+    if (isAdminRoute) return;
+    document.title = "Gridbot: learn reinforcement learning by playing";
     if (path === "/login" || path === "/signup") {
       window.history.replaceState(null, "", "/");
+      setRoutePath("/");
     }
-  }, [user]);
+  }, [user, isAdminRoute]);
 
   const handleLogout = async () => {
     try {
@@ -178,6 +205,7 @@ export const App: React.FC = () => {
     setLabStates({});
     setDataLoaded(false);
     window.history.replaceState(null, "", "/login");
+    setRoutePath("/login");
   };
 
   if (!authChecked) {
@@ -195,11 +223,30 @@ export const App: React.FC = () => {
   if (!user) {
     return (
       <AuthScreen
-        onAuthenticated={(u) => {
+        onAuthenticated={(u, redirectPath) => {
           setUser(u);
+          if (redirectPath) {
+            navigateTo(redirectPath);
+          }
           loadUserData();
         }}
       />
+    );
+  }
+
+  if (isAdminRoute) {
+    return (
+      <>
+        <AdminPage
+          user={user}
+          appTheme={appTheme}
+          onToggleTheme={toggleAppTheme}
+          onBackToApp={() => navigateTo("/")}
+          onLogout={handleLogout}
+          onSay={say}
+        />
+        {toast && <div className="gb-toast">{toast}</div>}
+      </>
     );
   }
 
@@ -293,6 +340,17 @@ export const App: React.FC = () => {
               {syncStatus === "saving" ? "Saving…" : syncStatus === "error" ? "Sync error" : "Saved"}
             </span>
           </div>
+
+          {user.role === "admin" && (
+            <LiquidButton
+              size="sm"
+              onClick={() => navigateTo("/admin")}
+              title="Open admin analytics console"
+            >
+              <Shield size={14} strokeWidth={2.2} />
+              <span>Admin</span>
+            </LiquidButton>
+          )}
 
           <LiquidButton size="sm" onClick={handleLogout}>
             Log out

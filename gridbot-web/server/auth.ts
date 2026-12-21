@@ -4,12 +4,46 @@ import type { DbAdapter } from "./db.ts";
 
 export const SESSION_COOKIE_NAME = "gridbot_session";
 
+export type UserRole = "user" | "admin";
+
 export interface AuthUser {
   id: string;
   username: string;
   email: string;
   displayName: string;
+  role: UserRole;
   createdAt: string;
+}
+
+export function getAdminEmailSet(): Set<string> {
+  const raw = process.env.ADMIN_EMAILS ?? "";
+  return new Set(
+    raw
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+/**
+ * When ADMIN_EMAILS is configured, enforce a strict allowlist:
+ * ONLY listed emails can ever hold the admin role, even if a DB row has role='admin'.
+ * When ADMIN_EMAILS is unset/empty, fall back to the DB role column.
+ */
+export function isAdminAllowlistActive(): boolean {
+  return getAdminEmailSet().size > 0;
+}
+
+export function isAllowlistedAdminEmail(email: string): boolean {
+  return getAdminEmailSet().has(email.trim().toLowerCase());
+}
+
+export function resolveUserRole(email: string, dbRole: string | null | undefined): UserRole {
+  const allowlist = getAdminEmailSet();
+  if (allowlist.size > 0) {
+    return allowlist.has(email.trim().toLowerCase()) ? "admin" : "user";
+  }
+  return dbRole === "admin" ? "admin" : "user";
 }
 
 export interface AuthedRequest extends Request {
@@ -118,6 +152,7 @@ interface SessionUserRow {
   username: string;
   email: string;
   display_name: string;
+  role: string;
   created_at: string;
   expires_at: string;
 }
@@ -133,7 +168,7 @@ export function requireAuth(db: DbAdapter) {
       }
       const tokenHash = hashToken(token);
       const row = await db.get<SessionUserRow>(
-        `SELECT u.id, u.username, u.email, u.display_name, u.created_at, s.expires_at
+        `SELECT u.id, u.username, u.email, u.display_name, u.role, u.created_at, s.expires_at
          FROM sessions s
          JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ?`,
@@ -154,6 +189,7 @@ export function requireAuth(db: DbAdapter) {
         username: row.username,
         email: row.email,
         displayName: row.display_name,
+        role: resolveUserRole(row.email, row.role),
         createdAt: row.created_at,
       };
       req.sessionTokenHash = tokenHash;
@@ -162,4 +198,16 @@ export function requireAuth(db: DbAdapter) {
       next(err);
     }
   };
+}
+
+export function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!req.user) {
+    res.status(401).json({ error: "Authentication required" });
+    return;
+  }
+  if (req.user.role !== "admin") {
+    res.status(403).json({ error: "Admin access required" });
+    return;
+  }
+  next();
 }

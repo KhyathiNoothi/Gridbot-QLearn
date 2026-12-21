@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Shield, Sun } from "lucide-react";
 import { api, type UserInfo } from "../api.ts";
 import SpecularButton from "./SpecularButton.tsx";
 import SplitFlapText from "./SplitFlapText.tsx";
 
-export type AuthView = "login" | "signup";
+export type AuthView = "login" | "signup" | "admin";
 type AuthTheme = "dark" | "light";
 
 interface AuthScreenProps {
-  onAuthenticated: (user: UserInfo) => void;
+  onAuthenticated: (user: UserInfo, redirectPath?: string) => void;
 }
 
 const THEME_STORAGE_KEY = "gridbot_auth_theme";
@@ -43,11 +43,14 @@ function deriveUsername(fullName: string, email: string): string {
 
 function getViewFromPath(pathname: string): AuthView {
   if (pathname === "/signup") return "signup";
+  if (pathname === "/admin" || pathname === "/admin/login") return "admin";
   return "login";
 }
 
 function getPathForView(view: AuthView): string {
-  return view === "signup" ? "/signup" : "/login";
+  if (view === "signup") return "/signup";
+  if (view === "admin") return "/admin/login";
+  return "/login";
 }
 
 function getInitialTheme(): AuthTheme {
@@ -80,7 +83,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    document.title = view === "signup" ? "Sign Up — Gridbot" : "Log in — Gridbot";
+    document.title =
+      view === "signup"
+        ? "Sign Up — Gridbot"
+        : view === "admin"
+          ? "Admin Log in — Gridbot"
+          : "Log in — Gridbot";
   }, [view]);
 
   useEffect(() => {
@@ -147,8 +155,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
     setFieldErrors({});
     setBusy(true);
     try {
-      const res = await api.login(emailTrimmed, loginPassword);
-      onAuthenticated(res.user);
+      const res = await api.login(emailTrimmed, loginPassword, view === "admin" ? "admin" : "user");
+      onAuthenticated(res.user, view === "admin" ? "/admin" : "/");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Invalid email or password.");
     } finally {
@@ -346,7 +354,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
             <div className="gb-auth-form-col">
               <h1 className="gb-auth-heading">
                 <SplitFlapText
-                  text={view === "login" ? "LOG IN" : "SIGN UP"}
+                  text={view === "login" ? "LOG IN" : view === "signup" ? "SIGN UP" : "ADMIN"}
                   flipDuration={0.09}
                   stagger={0.05}
                   charset="alpha"
@@ -367,8 +375,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                 />
               </h1>
 
+              {view === "admin" && (
+                <p className="gb-auth-admin-note">
+                  <Shield size={13} strokeWidth={2.3} />
+                  <span>Admin analytics portal — authorized accounts only</span>
+                </p>
+              )}
+
               <div key={view} className="gb-auth-view-transition">
-                {view === "login" ? (
+                {view === "login" || view === "admin" ? (
                   <form className="gb-auth-form" onSubmit={handleLoginSubmit} noValidate>
                     <div className="gb-auth-fields">
                       <div className={`gb-auth-field ${fieldErrors.loginEmail ? "has-error" : ""}`}>
@@ -376,8 +391,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                           id="login-email"
                           type="email"
                           autoComplete="email"
-                          placeholder="Email"
-                          aria-label="Email"
+                          placeholder={view === "admin" ? "Admin Email" : "Email"}
+                          aria-label={view === "admin" ? "Admin Email" : "Email"}
                           value={loginEmail}
                           onChange={(e) => {
                             setLoginEmail(e.target.value);
@@ -417,7 +432,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                         )}
                         {showForgotNote && (
                           <p className="gb-auth-helper-note">
-                            Contact your workspace admin to reset your password, or sign up for a new account.
+                            {view === "admin"
+                              ? "Admin accounts are configured via ADMIN_EMAILS or npm run admin:grant."
+                              : "Contact your workspace admin to reset your password, or sign up for a new account."}
                           </p>
                         )}
                       </div>
@@ -426,7 +443,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                     {formError && <p className="gb-auth-form-error">{formError}</p>}
 
                     <SpecularButton {...specularProps}>
-                      {busy ? "Logging in…" : "Log in"}
+                      {busy
+                        ? "Logging in…"
+                        : view === "admin"
+                          ? "Log in as Admin"
+                          : "Log in"}
                     </SpecularButton>
                   </form>
                 ) : (
@@ -519,25 +540,68 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
 
             <footer className="gb-auth-footer">
               {view === "login" ? (
+                <>
+                  <span>
+                    Don&apos;t have an account?{" "}
+                    <button
+                      type="button"
+                      className="gb-auth-footer-link"
+                      onClick={() => navigate("signup")}
+                    >
+                      Sign up
+                    </button>
+                  </span>
+                  <div className="gb-auth-footer-secondary">
+                    <button
+                      type="button"
+                      className="gb-auth-footer-link gb-auth-admin-link"
+                      onClick={() => navigate("admin")}
+                    >
+                      <Shield size={12} strokeWidth={2.3} />
+                      <span>Admin log in</span>
+                    </button>
+                  </div>
+                </>
+              ) : view === "signup" ? (
+                <>
+                  <span>
+                    Already have an account?{" "}
+                    <button
+                      type="button"
+                      className="gb-auth-footer-link"
+                      onClick={() => navigate("login")}
+                    >
+                      Log in
+                    </button>
+                  </span>
+                  <div className="gb-auth-footer-secondary">
+                    <button
+                      type="button"
+                      className="gb-auth-footer-link gb-auth-admin-link"
+                      onClick={() => navigate("admin")}
+                    >
+                      <Shield size={12} strokeWidth={2.3} />
+                      <span>Admin log in</span>
+                    </button>
+                  </div>
+                </>
+              ) : (
                 <span>
-                  Don&apos;t have an account?{" "}
+                  Not an admin?{" "}
+                  <button
+                    type="button"
+                    className="gb-auth-footer-link"
+                    onClick={() => navigate("login")}
+                  >
+                    Learner log in
+                  </button>
+                  {" · "}
                   <button
                     type="button"
                     className="gb-auth-footer-link"
                     onClick={() => navigate("signup")}
                   >
                     Sign up
-                  </button>
-                </span>
-              ) : (
-                <span>
-                  Already have an account?{" "}
-                  <button
-                    type="button"
-                    className="gb-auth-footer-link"
-                    onClick={() => navigate("login")}
-                  >
-                    Log in
                   </button>
                 </span>
               )}
