@@ -108,6 +108,7 @@ async function initSchema(db: DbAdapter): Promise<void> {
       email TEXT NOT NULL UNIQUE,
       display_name TEXT NOT NULL,
       password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'user',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )`,
@@ -146,5 +147,15 @@ async function initSchema(db: DbAdapter): Promise<void> {
 
   for (const sql of statements) {
     await db.run(sql);
+  }
+
+  // Safe migration for existing databases created before the `role` column existed
+  if (db.dialect === "sqlite") {
+    const columns = await db.query<{ name: string }>("PRAGMA table_info(users)");
+    if (!columns.some((col) => col.name === "role")) {
+      await db.run("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'");
+    }
+  } else {
+    await db.run("ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'");
   }
 }

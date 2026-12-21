@@ -1,3 +1,7 @@
+import { loadLocalEnv } from "./env.ts";
+
+loadLocalEnv();
+
 import { createApp } from "./app.ts";
 import { createDatabase } from "./db.ts";
 
