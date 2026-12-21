@@ -1,3 +1,11 @@
+import type {
+  AdminExperimentsResponse,
+  AdminOverviewResponse,
+  AdminSnapshotsResponse,
+  AdminUserDetailResponse,
+  AdminUsersResponse,
+  UserRole,
+} from "../shared/analytics.ts";
 import type { ProgressData, SerializedLabState } from "../shared/session.ts";
 
 export interface UserInfo {
@@ -5,6 +13,7 @@ export interface UserInfo {
   username: string;
   email: string;
   displayName: string;
+  role: UserRole;
   createdAt: string;
 }
 
@@ -38,10 +47,10 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   me: () => request<{ user: UserInfo }>("/api/auth/me"),
-  login: (identifier: string, password: string) =>
+  login: (identifier: string, password: string, portal: "user" | "admin" = "user") =>
     request<{ user: UserInfo }>("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ identifier, password, portal }),
     }),
   register: (username: string, email: string, password: string) =>
     request<{ user: UserInfo }>("/api/auth/register", {
@@ -78,4 +87,37 @@ export const api = {
     request<{ snapshot: SnapshotSummary & { state: SerializedLabState } }>(`/api/snapshots/${id}`),
   deleteSnapshot: (id: string) =>
     request<{ ok: boolean }>(`/api/snapshots/${id}`, { method: "DELETE" }),
+};
+
+export const adminApi = {
+  getOverview: () => request<AdminOverviewResponse>("/api/admin/overview"),
+  getUsers: (params?: { q?: string; filter?: string; sort?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.filter && params.filter !== "all") qs.set("filter", params.filter);
+    if (params?.sort) qs.set("sort", params.sort);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<AdminUsersResponse>(`/api/admin/users${suffix}`);
+  },
+  getUserDetail: (id: string) =>
+    request<AdminUserDetailResponse>(`/api/admin/users/${encodeURIComponent(id)}`),
+  setUserRole: (id: string, role: UserRole) =>
+    request<{ ok: boolean; userId: string; role: UserRole; dbRole: UserRole }>(
+      `/api/admin/users/${encodeURIComponent(id)}/role`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ role }),
+      }
+    ),
+  getExperiments: () => request<AdminExperimentsResponse>("/api/admin/experiments"),
+  getSnapshots: (params?: { q?: string; experiment?: string; map?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.experiment) qs.set("experiment", params.experiment);
+    if (params?.map) qs.set("map", params.map);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<AdminSnapshotsResponse>(`/api/admin/snapshots${suffix}`);
+  },
+  exportUrl: (kind: "users.csv" | "milestones.csv" | "predictions.csv" | "cohort.json") =>
+    `/api/admin/export/${kind}`,
 };
