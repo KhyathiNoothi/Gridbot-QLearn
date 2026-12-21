@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Download, Moon, Sun } from "lucide-react";
 import { CHAPTER_TITLES } from "../shared/content.ts";
 import {
   countProgress,
@@ -9,8 +10,18 @@ import {
 } from "../shared/session.ts";
 import { api, type UserInfo } from "./api.ts";
 import { AuthScreen } from "./components/AuthScreen.tsx";
+import BackgroundPixelStars from "./components/BackgroundPixelStars.tsx";
 import { LabSceneView } from "./components/LabSceneView.tsx";
+import { GlassFilter, LiquidButton, MetalButton } from "./components/LiquidGlassButton.tsx";
 import { PlaySceneView } from "./components/PlaySceneView.tsx";
+
+type AppTheme = "dark" | "light";
+const APP_THEME_KEY = "gridbot_app_theme";
+
+function getInitialAppTheme(): AppTheme {
+  if (typeof window === "undefined") return "dark";
+  return window.localStorage.getItem(APP_THEME_KEY) === "light" ? "light" : "dark";
+}
 
 export const App: React.FC = () => {
   const [authChecked, setAuthChecked] = useState(false);
@@ -24,6 +35,24 @@ export const App: React.FC = () => {
   const toastTimer = useRef<number | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetToken, setResetToken] = useState(0);
+  const [appTheme, setAppTheme] = useState<AppTheme>(getInitialAppTheme);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (user) {
+      document.documentElement.dataset.appTheme = appTheme;
+    } else {
+      delete document.documentElement.dataset.appTheme;
+    }
+  }, [appTheme, user]);
+
+  const toggleAppTheme = useCallback(() => {
+    setAppTheme((prev) => {
+      const next: AppTheme = prev === "dark" ? "light" : "dark";
+      window.localStorage.setItem(APP_THEME_KEY, next);
+      return next;
+    });
+  }, []);
 
   const say = useCallback((msg: string, secs = 3.5) => {
     setToast(msg);
@@ -176,7 +205,8 @@ export const App: React.FC = () => {
 
   if (!dataLoaded) {
     return (
-      <div className="app-shell">
+      <div className="app-shell" data-app-theme={appTheme}>
+        <BackgroundPixelStars variant={appTheme} />
         <header className="gb-header">
           <div className="gb-brand">
             <div className="gb-brand-title">Gridbot</div>
@@ -185,6 +215,8 @@ export const App: React.FC = () => {
         </header>
         <div
           style={{
+            position: "relative",
+            zIndex: 1,
             flex: 1,
             display: "flex",
             alignItems: "center",
@@ -204,7 +236,9 @@ export const App: React.FC = () => {
   const chapter = progress.activeChapter;
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-app-theme={appTheme}>
+      <BackgroundPixelStars variant={appTheme} />
+      <GlassFilter />
       <header className="gb-header">
         <div className="gb-brand">
           <div className="gb-brand-title">Gridbot</div>
@@ -217,40 +251,52 @@ export const App: React.FC = () => {
           {([1, 2, 3] as const).map((ch) => {
             const [d, t] = countProgress(progress, ch);
             return (
-              <button
+              <LiquidButton
                 key={ch}
-                type="button"
-                className={`gb-btn chip ${chapter === ch ? "selected" : ""}`}
+                size="sm"
+                variant={chapter === ch ? "selected" : "default"}
                 onClick={() => {
                   setConfirmReset(false);
                   updateProgress((prev) => ({ ...prev, activeChapter: ch }));
                 }}
               >
                 {ch} &nbsp;{CHAPTER_TITLES[ch]} &nbsp; {d}/{t}
-              </button>
+              </LiquidButton>
             );
           })}
         </div>
 
         <div className="gb-header-actions">
-          <button type="button" className="gb-btn ghost compact" onClick={handleSaveAnswers}>
-            Save answers
-          </button>
-          <button type="button" className="gb-btn ghost compact" onClick={handleResetProgress}>
+          <LiquidButton
+            size="sm"
+            onClick={toggleAppTheme}
+            aria-label={appTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={appTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {appTheme === "dark" ? <Sun size={14} strokeWidth={2.2} /> : <Moon size={14} strokeWidth={2.2} />}
+            <span>{appTheme === "dark" ? "Light" : "Dark"}</span>
+          </LiquidButton>
+
+          <MetalButton variant={appTheme === "dark" ? "white" : "black"} onClick={handleSaveAnswers}>
+            <Download size={14} strokeWidth={2.2} />
+            <span>Save answers</span>
+          </MetalButton>
+
+          <LiquidButton size="sm" onClick={handleResetProgress}>
             {confirmReset ? "Sure? Click again" : "Reset progress"}
-          </button>
+          </LiquidButton>
 
           <div className="gb-user-pill" title={`Logged in as ${user.email}`}>
             <span className={`gb-sync-dot ${syncStatus}`} />
             <span>{user.displayName}</span>
-            <span style={{ color: "var(--muted)", fontWeight: 500, fontSize: 12 }}>
+            <span className="gb-user-pill-status">
               {syncStatus === "saving" ? "Saving…" : syncStatus === "error" ? "Sync error" : "Saved"}
             </span>
           </div>
 
-          <button type="button" className="gb-btn ghost compact" onClick={handleLogout}>
+          <LiquidButton size="sm" onClick={handleLogout}>
             Log out
-          </button>
+          </LiquidButton>
         </div>
       </header>
 
@@ -262,6 +308,7 @@ export const App: React.FC = () => {
           onPersistLabState={persistLabState}
           onSay={say}
           resetToken={resetToken}
+          appTheme={appTheme}
         />
       ) : (
         <PlaySceneView

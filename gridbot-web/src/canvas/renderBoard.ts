@@ -23,6 +23,37 @@ export const COLORS = {
   WHITE: "#FFFFFF",
 } as const;
 
+const DARK_COLORS = {
+  BG: "#06080F",
+  INK: "#F3F4F6",
+  MUTED: "#9CA3AF",
+  LINE: "#1F2937",
+  EDGE: "#374151",
+  PANEL: "#141925",
+  CARD: "#0D111A",
+  TILE: "#1A2233",
+  WALL: "#3B4963",
+  LID: "#FF6A3D",
+  LID_DARK: "#DE4E26",
+  GOLD: "#FFC62B",
+  GOOD: "#14B8A6",
+  GOOD_SOFT: "#0F2F2E",
+  BAD: "#F87171",
+  BAD_SOFT: "#3B171B",
+  FOG: "#273244",
+  DOOR: "#B47B44",
+  WHITE: "#FFFFFF",
+} as const;
+
+const DARK_ON_BRIGHT = "#1C1A29";
+
+export function getColors() {
+  if (typeof document !== "undefined" && document.documentElement.dataset.appTheme === "dark") {
+    return DARK_COLORS;
+  }
+  return COLORS;
+}
+
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace("#", "");
   return [
@@ -151,12 +182,13 @@ function bfsDistances(env: GridWorldEnv, state: StateTuple | null): Record<strin
 }
 
 function drawKeyIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, cs: number) {
+  const pal = getColors();
   const r = Math.max(5, cs / 9);
-  ctx.fillStyle = COLORS.GOLD;
+  ctx.fillStyle = pal.GOLD;
   ctx.beginPath();
   ctx.arc(cx - r, cy, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = COLORS.INK;
+  ctx.strokeStyle = pal.INK;
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -180,11 +212,12 @@ function drawDoorIcon(
   cs: number,
   opened: boolean
 ) {
+  const pal = getColors();
   if (opened) {
-    strokeRoundRect(ctx, bx, by, bw, bh, cs / 8, COLORS.DOOR, 3);
+    strokeRoundRect(ctx, bx, by, bw, bh, cs / 8, pal.DOOR, 3);
     return;
   }
-  fillRoundRect(ctx, bx, by, bw, bh, cs / 8, COLORS.DOOR);
+  fillRoundRect(ctx, bx, by, bw, bh, cs / 8, pal.DOOR);
   const inset = cs / 8;
   strokeRoundRect(
     ctx,
@@ -193,10 +226,10 @@ function drawDoorIcon(
     bw - inset * 2,
     bh - inset * 2,
     4,
-    mix(COLORS.DOOR, COLORS.WHITE, 0.2),
+    mix(pal.DOOR, pal.WHITE, 0.2),
     2
   );
-  ctx.fillStyle = COLORS.GOLD;
+  ctx.fillStyle = pal.GOLD;
   ctx.beginPath();
   ctx.arc(bx + bw - cs / 5, by + bh / 2, Math.max(3, cs / 18), 0, Math.PI * 2);
   ctx.fill();
@@ -209,39 +242,40 @@ export function drawRobot(
   cs: number,
   hasKey = false
 ) {
+  const pal = getColors();
   const w = cs * 0.5;
   const h = cs * 0.42;
 
   // Shadow
-  ctx.fillStyle = mix(COLORS.TILE, COLORS.INK, 0.25);
+  ctx.fillStyle = mix(pal.TILE, DARK_ON_BRIGHT, 0.35);
   ctx.beginPath();
   ctx.ellipse(cx, cy + h / 2 + cs / 14, w * 0.45, Math.max(2, cs / 24), 0, 0, Math.PI * 2);
   ctx.fill();
 
   const top = cy - h / 2;
-  ctx.strokeStyle = COLORS.INK;
+  ctx.strokeStyle = pal.INK;
   ctx.lineWidth = Math.max(2, cs / 30);
   ctx.beginPath();
   ctx.moveTo(cx, top);
   ctx.lineTo(cx, top - cs / 9);
   ctx.stroke();
 
-  ctx.fillStyle = COLORS.GOLD;
+  ctx.fillStyle = pal.GOLD;
   ctx.beginPath();
   ctx.arc(cx, top - cs / 9, Math.max(3, cs / 20), 0, Math.PI * 2);
   ctx.fill();
 
   const bx = cx - w / 2;
-  fillRoundRect(ctx, bx, top, w, h, Math.max(4, cs / 10), COLORS.LID);
-  strokeRoundRect(ctx, bx, top, w, h, Math.max(4, cs / 10), COLORS.INK, Math.max(1, cs / 40));
+  fillRoundRect(ctx, bx, top, w, h, Math.max(4, cs / 10), pal.LID);
+  strokeRoundRect(ctx, bx, top, w, h, Math.max(4, cs / 10), DARK_ON_BRIGHT, Math.max(1, cs / 40));
 
   const fw = w * 0.72;
   const fh = h * 0.5;
   const fx = cx - fw / 2;
   const fy = cy - h / 10 - fh / 2;
-  fillRoundRect(ctx, fx, fy, fw, fh, Math.max(3, cs / 16), COLORS.WHITE);
+  fillRoundRect(ctx, fx, fy, fw, fh, Math.max(3, cs / 16), pal.WHITE);
 
-  ctx.fillStyle = COLORS.INK;
+  ctx.fillStyle = DARK_ON_BRIGHT;
   for (const dx of [-1, 1]) {
     ctx.beginPath();
     ctx.arc(cx + (dx * w) / 6, cy - h / 10, Math.max(2, cs / 24), 0, Math.PI * 2);
@@ -252,11 +286,11 @@ export function drawRobot(
     const kx = bx + w - cs / 12;
     const ky = top + h - cs / 12;
     const kr = Math.max(3, cs / 16);
-    ctx.fillStyle = COLORS.GOLD;
+    ctx.fillStyle = pal.GOLD;
     ctx.beginPath();
     ctx.arc(kx, ky, kr, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = COLORS.INK;
+    ctx.strokeStyle = DARK_ON_BRIGHT;
     ctx.lineWidth = 1;
     ctx.stroke();
   }
@@ -273,6 +307,7 @@ function drawQTriangles(
   numbers: boolean,
   cs: number
 ) {
+  const pal = getColors();
   const cx = bx + bw / 2;
   const cy = by + bh / 2;
   const corners: [[number, number], [number, number]][] = [
@@ -300,8 +335,8 @@ function drawQTriangles(
     const t = v / qmax;
     const col =
       t >= 0
-        ? mix(COLORS.TILE, COLORS.GOOD, Math.min(1, t) * 0.9)
-        : mix(COLORS.TILE, COLORS.BAD, Math.min(1, -t) * 0.9);
+        ? mix(pal.TILE, pal.GOOD, Math.min(1, t) * 0.9)
+        : mix(pal.TILE, pal.BAD, Math.min(1, -t) * 0.9);
 
     ctx.fillStyle = col;
     ctx.beginPath();
@@ -311,7 +346,7 @@ function drawQTriangles(
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = mix(COLORS.TILE, COLORS.LINE, 0.6);
+    ctx.strokeStyle = mix(pal.TILE, pal.LINE, 0.6);
     ctx.lineWidth = 1;
     ctx.stroke();
 
@@ -323,8 +358,8 @@ function drawQTriangles(
       ctx.font = `700 11px "Inter", "Segoe UI", sans-serif`;
       const tw = ctx.measureText(label).width + 6;
       const th = 15;
-      fillRoundRect(ctx, px - tw / 2, py - th / 2, tw, th, 4, mix(col, COLORS.WHITE, 0.55));
-      drawText(ctx, label, px, py, 11, COLORS.INK, true, "center", "middle");
+      fillRoundRect(ctx, px - tw / 2, py - th / 2, tw, th, 4, mix(col, pal.CARD, 0.55));
+      drawText(ctx, label, px, py, 11, pal.INK, true, "center", "middle");
     }
   }
 
@@ -336,7 +371,7 @@ function drawQTriangles(
     const [dr, dc] = DELTAS[best];
     drawArrow(
       ctx,
-      COLORS.INK,
+      pal.INK,
       cx - dc * cs * 0.14,
       cy - dr * cs * 0.14,
       cx + dc * cs * 0.2,
@@ -373,6 +408,7 @@ export function drawBoard(
   state: StateTuple | null,
   opts: DrawBoardOptions = {}
 ): BoardGeometry {
+  const pal = getColors();
   ctx.clearRect(0, 0, width, height);
 
   const cs = Math.floor(Math.min(width / env.cols, height / env.rows));
@@ -410,13 +446,13 @@ export function drawBoard(
       const ch = env.grid[r][c];
 
       if (hidden(r, c)) {
-        fillRoundRect(ctx, bx, by, bw, bh, cs / 8, COLORS.FOG);
-        drawText(ctx, "?", cx, cy, Math.max(12, cs / 4), mix(COLORS.FOG, COLORS.INK, 0.35), true, "center", "middle");
+        fillRoundRect(ctx, bx, by, bw, bh, cs / 8, pal.FOG);
+        drawText(ctx, "?", cx, cy, Math.max(12, cs / 4), mix(pal.FOG, pal.INK, 0.45), true, "center", "middle");
         continue;
       }
 
       if (ch === "#") {
-        fillRoundRect(ctx, bx, by, bw, bh, cs / 8, COLORS.WALL);
+        fillRoundRect(ctx, bx, by, bw, bh, cs / 8, pal.WALL);
         fillRoundRect(
           ctx,
           bx + 4,
@@ -424,7 +460,7 @@ export function drawBoard(
           Math.max(4, bw - 8),
           Math.max(3, cs / 14),
           3,
-          mix(COLORS.WALL, COLORS.WHITE, 0.18)
+          mix(pal.WALL, pal.WHITE, 0.18)
         );
         continue;
       }
@@ -437,47 +473,48 @@ export function drawBoard(
           bw,
           bh,
           cs / 8,
-          ch === "G" ? COLORS.GOLD : mix(COLORS.GOLD, COLORS.TILE, 0.5)
+          ch === "G" ? pal.GOLD : mix(pal.GOLD, pal.TILE, 0.5)
         );
         const val = ch === "G" ? env.goalReward : env.smallReward;
-        drawText(ctx, fmt(val), cx, cy - cs / 14, Math.max(13, cs / 4), COLORS.INK, true, "center", "middle");
-        drawText(ctx, ch === "G" ? "goal" : "exit", cx, cy + cs / 5, Math.max(10, cs / 8), COLORS.INK, false, "center", "middle");
+        const goalInk = ch === "G" ? DARK_ON_BRIGHT : pal.INK;
+        drawText(ctx, fmt(val), cx, cy - cs / 14, Math.max(13, cs / 4), goalInk, true, "center", "middle");
+        drawText(ctx, ch === "G" ? "goal" : "exit", cx, cy + cs / 5, Math.max(10, cs / 8), goalInk, false, "center", "middle");
         continue;
       }
 
       if (ch === "P") {
-        fillRoundRect(ctx, bx, by, bw, bh, cs / 8, COLORS.TILE);
+        fillRoundRect(ctx, bx, by, bw, bh, cs / 8, pal.TILE);
         for (let i = 6; i >= 1; i--) {
-          ctx.fillStyle = mix("#0C0A12", COLORS.TILE, (i - 1) / 7);
+          ctx.fillStyle = mix("#0C0A12", pal.TILE, (i - 1) / 7);
           ctx.beginPath();
           ctx.arc(cx, cy, (bw * 0.45 * i) / 6, 0, Math.PI * 2);
           ctx.fill();
         }
-        drawText(ctx, fmt(env.pitReward), cx, cy, Math.max(12, cs / 5), COLORS.WHITE, true, "center", "middle");
+        drawText(ctx, fmt(env.pitReward), cx, cy, Math.max(12, cs / 5), pal.WHITE, true, "center", "middle");
         continue;
       }
 
-      fillRoundRect(ctx, bx, by, bw, bh, cs / 8, COLORS.TILE);
+      fillRoundRect(ctx, bx, by, bw, bh, cs / 8, pal.TILE);
       if (Q) {
         const qRow = Q[env.stateIndex([r, c, 0])] ?? [0, 0, 0, 0];
         drawQTriangles(ctx, bx, by, bw, bh, qRow, qmax, Boolean(opts.numbers), cs);
       }
 
       if (ch === "S") {
-        drawText(ctx, "S", bx + 5, by + 3, Math.max(11, cs / 8), COLORS.MUTED, true, "left", "top");
+        drawText(ctx, "S", bx + 5, by + 3, Math.max(11, cs / 8), pal.MUTED, true, "left", "top");
       } else if (ch === "K" && !hasKey) {
         drawKeyIcon(ctx, cx, cy, cs);
       } else if (ch === "D") {
         drawDoorIcon(ctx, bx, by, bw, bh, cs, hasKey);
       } else if (ch === "C") {
-        ctx.fillStyle = COLORS.GOLD;
+        ctx.fillStyle = pal.GOLD;
         ctx.beginPath();
         ctx.arc(cx, cy, cs / 5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = COLORS.INK;
+        ctx.strokeStyle = DARK_ON_BRIGHT;
         ctx.lineWidth = 2;
         ctx.stroke();
-        drawText(ctx, fmt(env.coinReward), cx, cy, Math.max(10, cs / 8), COLORS.INK, true, "center", "middle");
+        drawText(ctx, fmt(env.coinReward), cx, cy, Math.max(10, cs / 8), DARK_ON_BRIGHT, true, "center", "middle");
       }
 
       if (opts.showRewards && ".SKC".includes(ch)) {
@@ -488,7 +525,7 @@ export function drawBoard(
           cx,
           by + bh - 4,
           Math.max(10, cs / 9),
-          val < 0 ? COLORS.BAD : COLORS.GOOD,
+          val < 0 ? pal.BAD : pal.GOOD,
           true,
           "center",
           "bottom"
@@ -498,7 +535,7 @@ export function drawBoard(
       const dKey = `${r},${c}`;
       if (opts.highlight === "γ" && dKey in dist && dist[dKey] > 0) {
         const mult = Math.pow(opts.gamma ?? 0.9, dist[dKey] - 1).toFixed(2);
-        drawText(ctx, `×${mult}`, cx, by + bh - 4, Math.max(10, cs / 9), COLORS.GOOD, true, "center", "bottom");
+        drawText(ctx, `×${mult}`, cx, by + bh - 4, Math.max(10, cs / 9), pal.GOOD, true, "center", "bottom");
       }
     }
   }
@@ -506,13 +543,13 @@ export function drawBoard(
   if (opts.highlight === "S") {
     for (const [r, c, k] of env.states()) {
       if (k === 0) {
-        strokeRoundRect(ctx, ox + c * cs + 1, oy + r * cs + 1, cs - 2, cs - 2, cs / 8, COLORS.GOOD, 3);
+        strokeRoundRect(ctx, ox + c * cs + 1, oy + r * cs + 1, cs - 2, cs - 2, cs / 8, pal.GOOD, 3);
       }
     }
   }
 
   if (opts.path && opts.path.length > 1) {
-    ctx.strokeStyle = mix(COLORS.LID, COLORS.TILE, 0.35);
+    ctx.strokeStyle = mix(pal.LID, pal.TILE, 0.35);
     ctx.lineWidth = Q ? 3 : Math.max(3, cs / 12);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -532,7 +569,7 @@ export function drawBoard(
       if (tx !== cx || ty !== cy) {
         drawArrow(
           ctx,
-          COLORS.INK,
+          pal.INK,
           cx + (tx - cx) * 0.3,
           cy + (ty - cy) * 0.3,
           cx + (tx - cx) * 0.78,
@@ -547,8 +584,8 @@ export function drawBoard(
       const ph = Math.max(18, cs / 5);
       const px = tx !== cx || ty !== cy ? tx : cx;
       const py = tx !== cx || ty !== cy ? ty - cs * 0.34 : cy + cs * 0.36;
-      fillRoundRect(ctx, px - pw / 2, py - ph / 2, pw, ph, ph / 2, COLORS.INK);
-      drawText(ctx, label, px, py, fs, COLORS.WHITE, true, "center", "middle");
+      fillRoundRect(ctx, px - pw / 2, py - ph / 2, pw, ph, ph / 2, DARK_ON_BRIGHT);
+      drawText(ctx, label, px, py, fs, pal.WHITE, true, "center", "middle");
     }
   }
 
@@ -558,7 +595,7 @@ export function drawBoard(
       for (const [dr, dc] of DELTAS) {
         drawArrow(
           ctx,
-          COLORS.GOOD,
+          pal.GOOD,
           cx + dc * cs * 0.33,
           cy + dr * cs * 0.33,
           cx + dc * cs * 0.62,
@@ -602,6 +639,7 @@ export function drawLoopDiagram(
   pulse: number,
   stateText: (s: StateTuple) => string
 ) {
+  const pal = getColors();
   ctx.clearRect(0, 0, width, height);
   const bw = width * 0.34;
   const bh = height * 0.46;
@@ -613,10 +651,10 @@ export function drawLoopDiagram(
   ];
 
   for (const b of boxes) {
-    fillRoundRect(ctx, b.x, b.y, bw, bh, 12, COLORS.CARD);
-    strokeRoundRect(ctx, b.x, b.y, bw, bh, 12, COLORS.INK, 2);
-    drawText(ctx, b.name, b.x + bw / 2, b.y + bh / 2 - 10, 14, COLORS.INK, true, "center", "middle");
-    drawText(ctx, b.sub, b.x + bw / 2, b.y + bh / 2 + 12, 12, COLORS.MUTED, false, "center", "middle");
+    fillRoundRect(ctx, b.x, b.y, bw, bh, 12, pal.CARD);
+    strokeRoundRect(ctx, b.x, b.y, bw, bh, 12, pal.INK, 2);
+    drawText(ctx, b.name, b.x + bw / 2, b.y + bh / 2 - 10, 14, pal.INK, true, "center", "middle");
+    drawText(ctx, b.sub, b.x + bw / 2, b.y + bh / 2 + 12, 12, pal.MUTED, false, "center", "middle");
   }
 
   const actOn = last !== null && pulse >= 0 && pulse < 0.5;
@@ -641,7 +679,7 @@ export function drawLoopDiagram(
     [topPts, actOn],
     [botPts, repOn],
   ] as const) {
-    const col = on ? COLORS.LID : mix(COLORS.LINE, COLORS.INK, 0.3);
+    const col = on ? pal.LID : mix(pal.LINE, pal.INK, 0.3);
     ctx.strokeStyle = col;
     ctx.lineWidth = on ? 4 : 2.5;
     ctx.beginPath();
@@ -661,8 +699,8 @@ export function drawLoopDiagram(
     ? `state s_t+1 = ${stateText(last.s2)},  reward = ${fmt(last.r)}`
     : "next state s_t+1 and reward r_t+1";
 
-  drawText(ctx, aLabel, width / 2, 2, 13, actOn ? COLORS.LID : COLORS.INK, true, "center", "top");
-  drawText(ctx, rLabel, width / 2, height - 2, 12, repOn ? COLORS.LID : COLORS.INK, true, "center", "bottom");
+  drawText(ctx, aLabel, width / 2, 2, 13, actOn ? pal.LID : pal.INK, true, "center", "top");
+  drawText(ctx, rLabel, width / 2, height - 2, 12, repOn ? pal.LID : pal.INK, true, "center", "bottom");
 }
 
 export function movingAverage(xs: readonly number[], w = 20): number[] {
@@ -694,8 +732,9 @@ export function drawChart(
   minX = 50,
   note = "Train to see this chart"
 ) {
+  const pal = getColors();
   ctx.clearRect(0, 0, width, height);
-  drawText(ctx, title, 10, 6, 13, COLORS.INK, true, "left", "top");
+  drawText(ctx, title, 10, 6, 13, pal.INK, true, "left", "top");
 
   const plot = {
     x: 48,
@@ -716,7 +755,7 @@ export function drawChart(
   }
 
   if (vals.length === 0) {
-    drawText(ctx, note, plot.x + plot.w / 2, plot.y + plot.h / 2, 13, COLORS.MUTED, false, "center", "middle");
+    drawText(ctx, note, plot.x + plot.w / 2, plot.y + plot.h / 2, 13, pal.MUTED, false, "center", "middle");
     return;
   }
 
@@ -730,7 +769,7 @@ export function drawChart(
   const usedY: number[] = [];
   for (const v of [hi, lo, 0]) {
     const y = Y(v);
-    ctx.strokeStyle = v === 0 ? COLORS.EDGE : COLORS.LINE;
+    ctx.strokeStyle = v === 0 ? pal.EDGE : pal.LINE;
     ctx.lineWidth = v === 0 ? 2 : 1;
     ctx.beginPath();
     ctx.moveTo(plot.x, y);
@@ -739,19 +778,19 @@ export function drawChart(
 
     if (usedY.every((u) => Math.abs(y - u) >= 14)) {
       usedY.push(y);
-      drawText(ctx, Number(v.toPrecision(3)).toString(), plot.x - 6, y, 11, v === 0 ? COLORS.INK : COLORS.MUTED, false, "right", "middle");
+      drawText(ctx, Number(v.toPrecision(3)).toString(), plot.x - 6, y, 11, v === 0 ? pal.INK : pal.MUTED, false, "right", "middle");
     }
   }
 
-  ctx.strokeStyle = COLORS.EDGE;
+  ctx.strokeStyle = pal.EDGE;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(plot.x, plot.y);
   ctx.lineTo(plot.x, plotBottom);
   ctx.stroke();
 
-  drawText(ctx, "episode", plot.x + plot.w / 2, plotBottom + 4, 11, COLORS.MUTED, false, "center", "top");
-  drawText(ctx, String(n), plotRight, plotBottom + 4, 11, COLORS.MUTED, false, "right", "top");
+  drawText(ctx, "episode", plot.x + plot.w / 2, plotBottom + 4, 11, pal.MUTED, false, "center", "top");
+  drawText(ctx, String(n), plotRight, plotBottom + 4, 11, pal.MUTED, false, "right", "top");
 
   for (const s of series) {
     if (s.data.length >= 2) {
@@ -786,7 +825,7 @@ export function drawChart(
 
     ctx.font = `500 11px "Inter", "Segoe UI", sans-serif`;
     const tw = ctx.measureText(s.label).width;
-    drawText(ctx, s.label, lx + 18, ly, 11, COLORS.INK, false, "left", "middle");
+    drawText(ctx, s.label, lx + 18, ly, 11, pal.INK, false, "left", "middle");
     lx += 18 + tw + 12;
     if (lx > width - 36) break;
   }
