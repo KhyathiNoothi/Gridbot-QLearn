@@ -1,12 +1,4 @@
-"""The worlds used in the game.
 
-Legend
-------
-S  start            .  empty floor        #  wall
-G  goal (big, ends the episode)           g  small exit (ends the episode)
-P  pit (ends the episode, negative)       C  coin (pays every time you step on it)
-K  key (picks up a key)                   D  door (only passable with the key)
-"""
 
 MAPS = {
     # Chapter 1 + most of the lab
