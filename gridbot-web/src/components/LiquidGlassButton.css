@@ -1,0 +1,328 @@
+.gb-glass-filter-svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.liquid-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  isolation: isolate;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease,
+    opacity 180ms ease;
+}
+
+.liquid-btn:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.liquid-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.liquid-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.liquid-btn:focus-visible {
+  outline: 2px solid var(--lid);
+  outline-offset: 2px;
+}
+
+.liquid-btn--sm {
+  height: 34px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.liquid-btn--md {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+.liquid-btn--lg {
+  height: 44px;
+  padding: 0 22px;
+  font-size: 14px;
+}
+
+.liquid-btn__rim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.52);
+  box-shadow:
+    0 0 6px rgba(0, 0, 0, 0.04),
+    0 2px 8px rgba(0, 0, 0, 0.08),
+    inset 3px 3px 0.5px -3px rgba(0, 0, 0, 0.85),
+    inset -3px -3px 0.5px -3px rgba(0, 0, 0, 0.8),
+    inset 1px 1px 1px -0.5px rgba(0, 0, 0, 0.55),
+    inset -1px -1px 1px -0.5px rgba(0, 0, 0, 0.55),
+    inset 0 0 6px 4px rgba(0, 0, 0, 0.08),
+    inset 0 0 2px 2px rgba(0, 0, 0, 0.04),
+    0 0 12px rgba(255, 255, 255, 0.16);
+  transition:
+    box-shadow 240ms ease,
+    background-color 240ms ease;
+}
+
+.app-shell[data-app-theme="dark"] .liquid-btn__rim {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 0 8px rgba(0, 0, 0, 0.25),
+    0 4px 12px rgba(0, 0, 0, 0.35),
+    inset 3px 3px 0.5px -3.5px rgba(255, 255, 255, 0.22),
+    inset -3px -3px 0.5px -3.5px rgba(255, 255, 255, 0.85),
+    inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.55),
+    inset -1px -1px 1px -0.5px rgba(255, 255, 255, 0.55),
+    inset 0 0 6px 5px rgba(255, 255, 255, 0.09),
+    inset 0 0 2px 2px rgba(255, 255, 255, 0.05),
+    0 0 14px rgba(0, 0, 0, 0.35);
+}
+
+.liquid-btn:hover:not(:disabled) .liquid-btn__rim {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.app-shell[data-app-theme="dark"] .liquid-btn:hover:not(:disabled) .liquid-btn__rim {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.liquid-btn--selected {
+  color: #ffffff;
+}
+
+.liquid-btn--selected .liquid-btn__rim {
+  background: #14121d;
+  box-shadow:
+    0 4px 14px rgba(20, 18, 29, 0.32),
+    inset 2px 2px 1px -1px rgba(255, 255, 255, 0.35),
+    inset -2px -2px 1px -1px rgba(255, 255, 255, 0.22),
+    inset 0 0 6px 2px rgba(255, 255, 255, 0.08);
+}
+
+.liquid-btn--selected:hover:not(:disabled) .liquid-btn__rim {
+  background: #1f1c2d;
+}
+
+.app-shell[data-app-theme="dark"] .liquid-btn--selected {
+  color: #0b0d12;
+}
+
+.app-shell[data-app-theme="dark"] .liquid-btn--selected .liquid-btn__rim {
+  background: rgba(248, 250, 252, 0.92);
+  box-shadow:
+    0 0 18px rgba(255, 255, 255, 0.22),
+    inset 2px 2px 1px -1px rgba(255, 255, 255, 0.95),
+    inset -2px -2px 1px -1px rgba(0, 0, 0, 0.28);
+}
+
+.app-shell[data-app-theme="dark"] .liquid-btn--selected:hover:not(:disabled) .liquid-btn__rim {
+  background: #ffffff;
+}
+
+.liquid-btn--accent {
+  color: #16141f;
+  font-weight: 700;
+}
+
+.liquid-btn--accent .liquid-btn__rim {
+  background: linear-gradient(135deg, rgba(255, 198, 43, 0.9), rgba(255, 106, 61, 0.9));
+  box-shadow:
+    0 6px 18px -4px rgba(255, 106, 61, 0.45),
+    inset 2px 2px 1px -0.5px rgba(255, 255, 255, 0.72),
+    inset -2px -2px 1px -0.5px rgba(120, 35, 10, 0.45);
+}
+
+.liquid-btn--accent:hover:not(:disabled) .liquid-btn__rim {
+  background: linear-gradient(135deg, rgba(255, 210, 74, 0.96), rgba(255, 118, 76, 0.96));
+}
+
+.liquid-btn__glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  -webkit-backdrop-filter: url("#container-glass");
+  backdrop-filter: url("#container-glass");
+}
+
+.liquid-btn__label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+/* MetalButton */
+.metal-btn-wrap {
+  position: relative;
+  display: inline-flex;
+  padding: 1.25px;
+  border-radius: 10px;
+  transform-origin: center center;
+  will-change: transform;
+  transition: all 250ms cubic-bezier(0.1, 0.4, 0.2, 1);
+}
+
+.metal-btn-wrap--default {
+  background: linear-gradient(to bottom, #000000, #a0a0a0);
+}
+
+.metal-btn-wrap--gold {
+  background: linear-gradient(to bottom, #917100, #ead98f);
+}
+
+.metal-btn-wrap--primary {
+  background: linear-gradient(to bottom, #1e293b, #94a3b8);
+}
+
+.metal-btn-wrap--black {
+  background: linear-gradient(to bottom, #000000, #52525b);
+}
+
+.metal-btn-wrap--white {
+  background: linear-gradient(to bottom, #ffffff, #9ca3af);
+}
+
+.metal-btn-inner {
+  position: absolute;
+  inset: 1px;
+  border-radius: 9px;
+  transform-origin: center center;
+  will-change: transform;
+  transition: all 250ms cubic-bezier(0.1, 0.4, 0.2, 1);
+}
+
+.metal-btn-inner--default {
+  background: linear-gradient(to bottom, #fafafa, #3e3e3e, #e5e5e5);
+}
+
+.metal-btn-inner--gold {
+  background: linear-gradient(to bottom, #fffddd, #856807, #fff1b3);
+}
+
+.metal-btn-inner--primary {
+  background: linear-gradient(to bottom, #ff9f7d, #7c2d12, #ffd6c4);
+}
+
+.metal-btn-inner--black {
+  background: linear-gradient(to bottom, #52525b, #09090b, #27272a);
+}
+
+.metal-btn-inner--white {
+  background: linear-gradient(to bottom, #ffffff, #d1d5db, #f9fafb);
+}
+
+.metal-btn {
+  position: relative;
+  z-index: 10;
+  margin: 1px;
+  border: 0;
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  overflow: hidden;
+  will-change: transform;
+  transition: all 250ms cubic-bezier(0.1, 0.4, 0.2, 1);
+}
+
+.metal-btn--default {
+  background: linear-gradient(to bottom, #b9b9b9, #969696);
+  color: #ffffff;
+  text-shadow: 0 -1px 0 rgb(80 80 80 / 100%);
+}
+
+.metal-btn--gold {
+  background: linear-gradient(to bottom, #ffeba1, #9b873f);
+  color: #fffde5;
+  text-shadow: 0 -1px 0 rgb(178 140 2 / 100%);
+}
+
+.metal-btn--primary {
+  background: linear-gradient(to bottom, #ff7d54, #d9461e);
+  color: #ffffff;
+  text-shadow: 0 -1px 0 rgb(124 45 18 / 90%);
+}
+
+.metal-btn--black {
+  background: linear-gradient(to bottom, #27272a, #09090b);
+  color: #ffffff;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85);
+}
+
+.metal-btn--white {
+  background: linear-gradient(to bottom, #ffffff, #e5e7eb);
+  color: #09090b;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.metal-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.metal-btn__shine {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(to right, transparent, #f5f5f5, transparent);
+  transition: opacity 300ms ease;
+}
+
+.metal-btn__hover-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(to top, transparent, rgba(255, 255, 255, 0.14));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-btn,
+  .liquid-btn__rim,
+  .metal-btn-wrap,
+  .metal-btn-inner,
+  .metal-btn {
+    transition: none;
+  }
+}
